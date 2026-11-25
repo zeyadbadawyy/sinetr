@@ -1,3 +1,4 @@
+
 "use server";
 
 import { and, eq, isNull } from "drizzle-orm";
@@ -14,41 +15,38 @@ import {
 export async function completeWorkout(sessionId: string) {
   const user = await requireUser();
 
-  const session = await db
+  const [session] = await db
     .select()
     .from(workoutSessions)
     .where(eq(workoutSessions.id, sessionId))
     .limit(1);
 
-  if (!session[0]) {
+  if (!session) {
     throw new Error("Workout session not found.");
   }
 
-  if (session[0].profileId !== user.id) {
+  if (session.profileId !== user.id) {
     throw new Error("Unauthorized.");
   }
 
-  if (session[0].completedAt) {
+  if (session.completedAt) {
     redirect(`/history/${sessionId}`);
   }
 
   let programId: string | null = null;
 
-  if (session[0].programWorkoutId) {
-    const workout = await db
+  if (session.programWorkoutId) {
+    const [workout] = await db
       .select({
         programId: programWorkouts.programId,
       })
       .from(programWorkouts)
       .where(
-        eq(
-          programWorkouts.id,
-          session[0].programWorkoutId,
-        ),
+        eq(programWorkouts.id, session.programWorkoutId),
       )
       .limit(1);
 
-    programId = workout[0]?.programId ?? null;
+    programId = workout?.programId ?? null;
   }
 
   await db

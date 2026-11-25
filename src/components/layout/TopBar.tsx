@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 
 import { signOut } from "@/app/dashboard/actions";
@@ -5,6 +6,7 @@ import { signOut } from "@/app/dashboard/actions";
 const navigation = [
   { label: "Dashboard", href: "/dashboard" },
   { label: "Training", href: "/training" },
+  { label: "Records", href: "/records" },
   { label: "Programs", href: "/programs" },
   { label: "History", href: "/history" },
 ];

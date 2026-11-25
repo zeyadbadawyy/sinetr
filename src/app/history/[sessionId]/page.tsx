@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -7,9 +8,16 @@ import { Container } from "@/components/ui/Container";
 
 import { requireUser } from "@/lib/auth/require-user";
 import { getWorkoutHistoryDetail } from "@/lib/db/queries/history";
+import { detectPersonalRecords } from "@/lib/db/queries/detect-personal-records";
 
 type Props = {
   params: Promise<{ sessionId: string }>;
+};
+
+const recordLabels = {
+  weight: "Weight PR",
+  volume: "Volume PR",
+  reps: "Rep PR",
 };
 
 export default async function WorkoutHistoryDetailPage({
@@ -27,7 +35,11 @@ export default async function WorkoutHistoryDetailPage({
     notFound();
   }
 
-  // Duration represents elapsed time between starting and completing.
+  const achievements = await detectPersonalRecords(
+    sessionId,
+    user.id,
+  );
+
   const durationMs = workout.completedAt
     ? new Date(workout.completedAt).getTime() -
       new Date(workout.startedAt).getTime()
@@ -50,6 +62,20 @@ export default async function WorkoutHistoryDetailPage({
       : durationHours > 0
         ? `${durationHours}h ${remainingMinutes}m`
         : `${remainingMinutes} min`;
+
+  const getAchievementValue = (
+    achievement: (typeof achievements)[number],
+  ) => {
+    if (achievement.type === "weight") {
+      return `${achievement.weight} kg`;
+    }
+
+    if (achievement.type === "volume") {
+      return `${Math.round(achievement.value).toLocaleString()} kg`;
+    }
+
+    return `${achievement.reps} reps at ${achievement.weight} kg`;
+  };
 
   return (
     <AppShell>
@@ -109,6 +135,61 @@ export default async function WorkoutHistoryDetailPage({
             </p>
           </Card>
         </div>
+
+        {achievements.length > 0 && (
+          <section className="mt-10">
+            <div>
+              <p className="text-sm font-medium text-muted">
+                Your fitness journey
+              </p>
+
+              <h2 className="mt-2 text-2xl font-semibold">
+                Personal records
+              </h2>
+
+              <p className="mt-2 text-sm text-muted">
+                New milestones achieved in this workout.
+              </p>
+            </div>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {achievements.map((achievement, index) => {
+                const exercise = workout.exercises.find(
+                  (item) => item.id === achievement.exerciseId,
+                );
+
+                return (
+                  <Card
+                    key={`${achievement.exerciseId}-${achievement.type}-${index}`}
+                    className="p-5"
+                  >
+                    <p className="text-sm font-medium text-muted">
+                      {recordLabels[achievement.type]}
+                    </p>
+
+                    <h3 className="mt-2 text-lg font-semibold">
+                      {exercise?.name ?? "Exercise"}
+                    </h3>
+
+                    <p className="mt-2 text-2xl font-semibold">
+                      {getAchievementValue(achievement)}
+                    </p>
+
+                    <p className="mt-2 text-xs text-muted">
+                      {new Date(
+                        achievement.achievedAt,
+                      ).toLocaleDateString(undefined, {
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                      })}
+                    </p>
+                  </Card>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         <div className="mt-10">
           <h2 className="text-xl font-semibold">
