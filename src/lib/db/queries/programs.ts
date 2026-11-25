@@ -1,4 +1,11 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNull,
+} from "drizzle-orm";
 
 import { db } from "@/lib/db";
 
@@ -69,8 +76,7 @@ export async function getProgramById(
       ? await db
           .select({
             id: workoutSessions.id,
-            programWorkoutId:
-              workoutSessions.programWorkoutId,
+            programWorkoutId: workoutSessions.programWorkoutId,
           })
           .from(workoutSessions)
           .where(
@@ -83,6 +89,7 @@ export async function getProgramById(
               isNull(workoutSessions.completedAt),
             ),
           )
+          .orderBy(desc(workoutSessions.startedAt))
       : [];
 
   return {

@@ -146,6 +146,7 @@ function WorkoutSetRow({
   );
   const [saving, setSaving] = useState(false);
   const [completed, setCompleted] = useState(initiallyCompleted);
+  const [error, setError] = useState("");
 
   async function completeSet() {
     const parsedReps = reps.trim() === "" ? null : Number(reps);
@@ -154,8 +155,11 @@ function WorkoutSetRow({
       parsedReps !== null &&
       (!Number.isInteger(parsedReps) || parsedReps < 0)
     ) {
+      setError("Enter a valid number of reps.");
       return;
     }
+
+    setError("");
 
     try {
       setSaving(true);
@@ -169,66 +173,77 @@ function WorkoutSetRow({
       });
 
       setCompleted(true);
+    } catch (error) {
+      console.error("Failed to save workout set:", error);
+      setError("Could not save this set. Please try again.");
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-surface-muted p-3">
-      <span className="w-12 shrink-0 text-sm font-medium text-muted">
-        {setNumber}
-      </span>
+    <div>
+      <div className="flex items-center gap-3 rounded-xl bg-surface-muted p-3">
+        <span className="w-12 shrink-0 text-sm font-medium text-muted">
+          {setNumber}
+        </span>
 
-      <div className="flex min-w-0 flex-1 items-center gap-2">
-        <input
-          type="number"
-          min="0"
-          step="0.01"
-          inputMode="decimal"
-          value={weight}
-          onChange={(event) => {
-            setWeight(event.target.value);
-            setCompleted(false);
-          }}
-          placeholder="kg"
-          className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-foreground"
-        />
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            inputMode="decimal"
+            value={weight}
+            onChange={(event) => {
+              setWeight(event.target.value);
+              setCompleted(false);
+            }}
+            placeholder="kg"
+            className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-foreground"
+          />
 
-        <span className="text-sm text-muted">kg</span>
+          <span className="text-sm text-muted">kg</span>
 
-        <span className="px-1 text-muted">×</span>
+          <span className="px-1 text-muted">×</span>
 
-        <input
-          type="number"
-          min="0"
-          step="1"
-          inputMode="numeric"
-          value={reps}
-          onChange={(event) => {
-            setReps(event.target.value);
-            setCompleted(false);
-          }}
-          placeholder="reps"
-          className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-foreground"
-        />
+          <input
+            type="number"
+            min="0"
+            step="1"
+            inputMode="numeric"
+            value={reps}
+            onChange={(event) => {
+              setReps(event.target.value);
+              setCompleted(false);
+            }}
+            placeholder="reps"
+            className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-foreground"
+          />
 
-        <span className="text-sm text-muted">reps</span>
+          <span className="text-sm text-muted">reps</span>
+        </div>
+
+        <button
+          type="button"
+          onClick={completeSet}
+          disabled={saving}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border text-sm font-bold transition-colors ${
+            completed
+              ? "border-foreground bg-foreground text-background"
+              : "border-border bg-surface hover:border-foreground"
+          }`}
+          aria-label={`Complete set ${setNumber}`}
+        >
+          {saving ? "…" : "✓"}
+        </button>
       </div>
 
-      <button
-        type="button"
-        onClick={completeSet}
-        disabled={saving}
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border text-sm font-bold transition-colors ${
-          completed
-            ? "border-foreground bg-foreground text-background"
-            : "border-border bg-surface hover:border-foreground"
-        }`}
-        aria-label={`Complete set ${setNumber}`}
-      >
-        {saving ? "…" : completed ? "✓" : "✓"}
-      </button>
+      {error && (
+        <p className="mt-2 text-sm text-danger" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

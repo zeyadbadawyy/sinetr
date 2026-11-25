@@ -1,6 +1,6 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
@@ -11,9 +11,7 @@ import {
   workoutSessions,
 } from "@/lib/db/schema";
 
-export async function completeWorkout(
-  sessionId: string,
-) {
+export async function completeWorkout(sessionId: string) {
   const user = await requireUser();
 
   const session = await db
@@ -31,7 +29,7 @@ export async function completeWorkout(
   }
 
   if (session[0].completedAt) {
-    redirect(`/workout/${sessionId}`);
+    redirect(`/history/${sessionId}`);
   }
 
   let programId: string | null = null;
@@ -58,13 +56,20 @@ export async function completeWorkout(
     .set({
       completedAt: new Date(),
     })
-    .where(eq(workoutSessions.id, sessionId));
+    .where(
+      and(
+        eq(workoutSessions.id, sessionId),
+        eq(workoutSessions.profileId, user.id),
+        isNull(workoutSessions.completedAt),
+      ),
+    );
 
   if (programId) {
     revalidatePath(`/programs/${programId}`);
   }
 
   revalidatePath("/programs");
+  revalidatePath("/history");
 
-  redirect("/programs");
+  redirect(`/history/${sessionId}`);
 }

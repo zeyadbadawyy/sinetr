@@ -6,7 +6,7 @@ import {
   isNotNull,
   ne,
 } from "drizzle-orm";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { LiveExerciseCard } from "@/components/workout/LiveExerciseCard";
@@ -57,6 +57,10 @@ export default async function WorkoutPage({
 
   if (!session || session.profileId !== user.id) {
     notFound();
+  }
+
+  if (session.completedAt) {
+    redirect(`/history/${session.id}`);
   }
 
   if (!session.programWorkoutId) {

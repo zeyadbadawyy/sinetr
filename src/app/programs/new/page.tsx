@@ -18,26 +18,32 @@ export default function NewProgramPage() {
     setLoading(true);
     setError("");
 
-    const response = await fetch("/api/programs", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        name: name.trim(),
-        description: description.trim(),
-      }),
-    });
+    try {
+      const response = await fetch("/api/programs", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: name.trim(),
+          description: description.trim(),
+        }),
+      });
 
-    const data = await response.json();
+      const data = await response.json();
 
-    if (!response.ok) {
-      setError(data.error || "Failed to create program.");
+      if (!response.ok) {
+        setError(data.error || "Failed to create program.");
+        return;
+      }
+
+      router.push(`/programs/${data.id}`);
+    } catch (error) {
+      console.error("Failed to create program:", error);
+      setError("Something went wrong. Please check your connection and try again.");
+    } finally {
       setLoading(false);
-      return;
     }
-
-    router.push(`/programs/${data.id}`);
   }
 
   return (
@@ -84,7 +90,7 @@ export default function NewProgramPage() {
           </div>
 
           {error && (
-            <p className="text-sm text-danger">
+            <p className="text-sm text-danger" role="alert">
               {error}
             </p>
           )}

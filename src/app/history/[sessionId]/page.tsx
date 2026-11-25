@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -28,6 +27,7 @@ export default async function WorkoutHistoryDetailPage({
     notFound();
   }
 
+  // Duration represents elapsed time between starting and completing.
   const durationMs = workout.completedAt
     ? new Date(workout.completedAt).getTime() -
       new Date(workout.startedAt).getTime()
@@ -37,6 +37,19 @@ export default async function WorkoutHistoryDetailPage({
     0,
     Math.round(durationMs / 60000),
   );
+
+  const durationDays = Math.floor(durationMinutes / 1440);
+  const durationHours = Math.floor(
+    (durationMinutes % 1440) / 60,
+  );
+  const remainingMinutes = durationMinutes % 60;
+
+  const durationLabel =
+    durationDays > 0
+      ? `${durationDays}d ${durationHours}h ${remainingMinutes}m`
+      : durationHours > 0
+        ? `${durationHours}h ${remainingMinutes}m`
+        : `${remainingMinutes} min`;
 
   return (
     <AppShell>
@@ -79,7 +92,7 @@ export default async function WorkoutHistoryDetailPage({
           <Card className="p-5">
             <p className="text-sm text-muted">Duration</p>
             <p className="mt-2 text-2xl font-semibold">
-              {durationMinutes} min
+              {durationLabel}
             </p>
           </Card>
 

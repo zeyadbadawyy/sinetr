@@ -43,6 +43,7 @@ export async function saveWorkoutSet(input: SaveSetInput) {
   const plannedExercise = await db
     .select({
       exerciseId: workoutExercises.exerciseId,
+      targetSets: workoutExercises.targetSets,
     })
     .from(workoutExercises)
     .where(
@@ -60,16 +61,28 @@ export async function saveWorkoutSet(input: SaveSetInput) {
     throw new Error("Exercise does not belong to this workout.");
   }
 
-  if (!Number.isInteger(input.setNumber) || input.setNumber < 1) {
+  if (
+    !Number.isInteger(input.setNumber) ||
+    input.setNumber < 1 ||
+    input.setNumber > plannedExercise[0].targetSets
+  ) {
     throw new Error("Invalid set number.");
   }
 
   const trimmedWeight = input.weight.trim();
 
   if (trimmedWeight) {
+    if (!/^\d+(\.\d{1,2})?$/.test(trimmedWeight)) {
+      throw new Error("Weight must have at most 2 decimal places.");
+    }
+
     const parsedWeight = Number(trimmedWeight);
 
-    if (!Number.isFinite(parsedWeight) || parsedWeight < 0) {
+    if (
+      !Number.isFinite(parsedWeight) ||
+      parsedWeight < 0 ||
+      parsedWeight > 999999.99
+    ) {
       throw new Error("Invalid weight.");
     }
   }

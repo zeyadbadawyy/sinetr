@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
@@ -40,6 +40,8 @@ export async function startWorkout(programWorkoutId: string) {
     throw new Error("You do not have access to this workout.");
   }
 
+  // Resume the user's latest unfinished workout, regardless
+  // of which program day they originally started.
   const existingSession = await db
     .select({
       id: workoutSessions.id,
@@ -48,13 +50,10 @@ export async function startWorkout(programWorkoutId: string) {
     .where(
       and(
         eq(workoutSessions.profileId, user.id),
-        eq(
-          workoutSessions.programWorkoutId,
-          workout[0].id,
-        ),
         isNull(workoutSessions.completedAt),
       ),
     )
+    .orderBy(desc(workoutSessions.startedAt))
     .limit(1);
 
   if (existingSession[0]) {
