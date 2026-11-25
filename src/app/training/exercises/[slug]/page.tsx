@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { Card } from "@/components/ui/Card";
+import { ExerciseProgressCharts } from "@/components/exercises/ExerciseProgressCharts";
 
 import { getUser } from "@/lib/auth/get-user";
 import { getExerciseBySlug } from "@/lib/db/queries/exercises";
@@ -177,6 +178,8 @@ export default async function ExercisePage({
                 </Card>
               </div>
 
+              <ExerciseProgressCharts sessions={progress} />
+              
               <Card className="mt-5 p-6">
                 <h3 className="font-semibold">
                   Performance history
