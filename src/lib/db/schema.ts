@@ -214,3 +214,47 @@ export const sets = pgTable("sets", {
     .defaultNow()
     .notNull(),
 });
+
+
+/* ----------------------------- */
+/* Training Goals                */
+/* ----------------------------- */
+
+export const trainingGoalTypeEnum = pgEnum("training_goal_type", [
+  "weekly_workouts",
+  "weekly_sets",
+  "exercise_strength",
+]);
+
+export const trainingGoals = pgTable("training_goals", {
+  id: uuid("id").defaultRandom().primaryKey(),
+
+  profileId: uuid("profile_id")
+    .notNull()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+
+  type: trainingGoalTypeEnum("type").notNull(),
+
+  title: text("title").notNull(),
+
+  targetValue: numeric("target_value", {
+    precision: 10,
+    scale: 2,
+  }).notNull(),
+
+  exerciseId: uuid("exercise_id").references(() => exercises.id, {
+    onDelete: "cascade",
+  }),
+
+  isActive: boolean("is_active").default(true).notNull(),
+
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
