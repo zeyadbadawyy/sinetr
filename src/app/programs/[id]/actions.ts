@@ -3,6 +3,7 @@
 
 import { eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+
 import { db } from "@/lib/db";
 import {
   programWorkouts,
@@ -11,6 +12,13 @@ import {
 } from "@/lib/db/schema";
 import { getProgramById } from "@/lib/db/queries/programs";
 import { requireUser } from "@/lib/auth/require-user";
+import {
+  exerciseIdSchema,
+  moveDirectionSchema,
+  updateProgramSchema,
+  updateWorkoutExerciseSchema,
+  workoutDayNameSchema,
+} from "@/lib/validation";
 
 export async function updateProgram(
   programId: string,
@@ -27,27 +35,13 @@ export async function updateProgram(
     throw new Error("Program not found.");
   }
 
-  const name = values.name.trim();
-
-  if (!name) {
-    throw new Error("Program name is required.");
-  }
-
-  if (name.length > 100) {
-    throw new Error("Program name is too long.");
-  }
-
-  const description = values.description?.trim() || null;
-
-  if (description && description.length > 1000) {
-    throw new Error("Program description is too long.");
-  }
+  const validated = updateProgramSchema.parse(values);
 
   await db
     .update(programs)
     .set({
-      name,
-      description,
+      name: validated.name,
+      description: validated.description,
       updatedAt: new Date(),
     })
     .where(eq(programs.id, programId));
@@ -68,11 +62,7 @@ export async function createWorkoutDay(
     throw new Error("Program not found.");
   }
 
-  const cleanName = name.trim();
-
-  if (!cleanName) {
-    throw new Error("Workout day name is required.");
-  }
+  const cleanName = workoutDayNameSchema.parse(name);
 
   const nextDay = program.workouts.length + 1;
 
@@ -106,11 +96,13 @@ export async function addExerciseToWorkout(
     throw new Error("Workout not found.");
   }
 
+  const validatedExerciseId = exerciseIdSchema.parse(exerciseId);
+
   const nextOrder = workout.exercises.length;
 
   await db.insert(workoutExercises).values({
     workoutId,
-    exerciseId,
+    exerciseId: validatedExerciseId,
     orderIndex: nextOrder,
     targetSets: 3,
     targetRepsMin: 8,
@@ -147,46 +139,15 @@ export async function updateWorkoutExercise(
     throw new Error("Exercise not found.");
   }
 
-  if (values.targetSets < 1) {
-    throw new Error("Sets must be at least 1.");
-  }
-
-  if (
-    values.targetRepsMin !== null &&
-    values.targetRepsMin < 1
-  ) {
-    throw new Error("Minimum reps must be at least 1.");
-  }
-
-  if (
-    values.targetRepsMax !== null &&
-    values.targetRepsMax < 1
-  ) {
-    throw new Error("Maximum reps must be at least 1.");
-  }
-
-  if (
-    values.targetRepsMin !== null &&
-    values.targetRepsMax !== null &&
-    values.targetRepsMax < values.targetRepsMin
-  ) {
-    throw new Error("Maximum reps cannot be below minimum reps.");
-  }
-
-  if (
-    values.restSeconds !== null &&
-    values.restSeconds < 0
-  ) {
-    throw new Error("Rest cannot be negative.");
-  }
+  const validated = updateWorkoutExerciseSchema.parse(values);
 
   await db
     .update(workoutExercises)
     .set({
-      targetSets: values.targetSets,
-      targetRepsMin: values.targetRepsMin,
-      targetRepsMax: values.targetRepsMax,
-      restSeconds: values.restSeconds,
+      targetSets: validated.targetSets,
+      targetRepsMin: validated.targetRepsMin,
+      targetRepsMax: validated.targetRepsMax,
+      restSeconds: validated.restSeconds,
     })
     .where(eq(workoutExercises.id, workoutExerciseId));
 
@@ -267,8 +228,10 @@ export async function moveWorkoutExercise(
     throw new Error("Exercise not found.");
   }
 
+  const validatedDirection = moveDirectionSchema.parse(direction);
+
   const targetIndex =
-    direction === "up"
+    validatedDirection === "up"
       ? currentIndex - 1
       : currentIndex + 1;
 
@@ -323,15 +286,7 @@ export async function updateWorkoutDay(
     throw new Error("Workout day not found.");
   }
 
-  const cleanName = name.trim();
-
-  if (!cleanName) {
-    throw new Error("Workout day name is required.");
-  }
-
-  if (cleanName.length > 100) {
-    throw new Error("Workout day name is too long.");
-  }
+  const cleanName = workoutDayNameSchema.parse(name);
 
   await db
     .update(programWorkouts)
@@ -368,8 +323,10 @@ export async function moveWorkoutDay(
     throw new Error("Workout day not found.");
   }
 
+  const validatedDirection = moveDirectionSchema.parse(direction);
+
   const targetIndex =
-    direction === "up"
+    validatedDirection === "up"
       ? currentIndex - 1
       : currentIndex + 1;
 
