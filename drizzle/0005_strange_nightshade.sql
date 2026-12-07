@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "sets_session_exercise_set_unique" ON "sets" USING btree ("workout_session_id","exercise_id","set_number");

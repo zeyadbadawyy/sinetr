@@ -7,6 +7,7 @@ import {
   text,
   timestamp,
   uuid,
+  uniqueIndex
 } from "drizzle-orm/pg-core";
 
 /* ----------------------------- */
@@ -196,24 +197,45 @@ export const workoutSessions = pgTable("workout_sessions", {
 /* Sets                          */
 /* ----------------------------- */
 
-export const sets = pgTable("sets", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  workoutSessionId: uuid("workout_session_id")
-    .notNull()
-    .references(() => workoutSessions.id, { onDelete: "cascade" }),
-  exerciseId: uuid("exercise_id")
-    .notNull()
-    .references(() => exercises.id, { onDelete: "restrict" }),
-  setNumber: integer("set_number").notNull(),
-  weight: numeric("weight", { precision: 8, scale: 2 }),
-  reps: integer("reps"),
-  durationSeconds: integer("duration_seconds"),
-  distance: integer("distance"),
-  completed: boolean("completed").default(true).notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-});
+
+export const sets = pgTable(
+  "sets",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+
+    workoutSessionId: uuid("workout_session_id")
+      .notNull()
+      .references(() => workoutSessions.id, {
+        onDelete: "cascade",
+      }),
+
+    exerciseId: uuid("exercise_id")
+      .notNull()
+      .references(() => exercises.id, {
+        onDelete: "restrict",
+      }),
+
+    setNumber: integer("set_number").notNull(),
+    weight: numeric("weight", { precision: 8, scale: 2 }),
+    reps: integer("reps"),
+    durationSeconds: integer("duration_seconds"),
+    distance: integer("distance"),
+    completed: boolean("completed").default(true).notNull(),
+
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("sets_session_exercise_set_unique").on(
+      table.workoutSessionId,
+      table.exerciseId,
+      table.setNumber,
+    ),
+  ],
+);
 
 
 /* ----------------------------- */

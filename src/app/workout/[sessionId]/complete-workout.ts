@@ -11,6 +11,7 @@ import {
   programWorkouts,
   workoutSessions,
 } from "@/lib/db/schema";
+import { syncTrainingGoalCompletion } from "@/lib/db/queries/training-goals";
 
 export async function completeWorkout(sessionId: string) {
   const user = await requireUser();
@@ -62,12 +63,15 @@ export async function completeWorkout(sessionId: string) {
       ),
     );
 
+  await syncTrainingGoalCompletion(user.id);
+
   if (programId) {
     revalidatePath(`/programs/${programId}`);
   }
 
   revalidatePath("/programs");
   revalidatePath("/history");
+  revalidatePath("/goals");
 
   redirect(`/history/${sessionId}`);
 }

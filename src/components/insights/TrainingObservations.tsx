@@ -214,7 +214,7 @@ export function TrainingObservations({
           </p>
 
           <p className="mt-3 text-xs font-medium text-muted">
-            A declining signal isn't automatically a problem.
+            A declining signal isn&apos;t automatically a problem.
           </p>
         </Card>
       </div>

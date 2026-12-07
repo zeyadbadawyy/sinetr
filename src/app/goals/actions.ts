@@ -10,6 +10,7 @@ import {
   exercises,
   trainingGoals,
 } from "@/lib/db/schema";
+import { syncTrainingGoalCompletion } from "@/lib/db/queries/training-goals";
 
 type GoalType =
   | "weekly_workouts"
@@ -135,6 +136,8 @@ export async function createTrainingGoal(values: GoalValues) {
         : null,
   });
 
+  await syncTrainingGoalCompletion(user.id);
+
   revalidatePath("/goals");
 }
 
@@ -148,6 +151,8 @@ export async function updateTrainingGoal(
     .select({
       id: trainingGoals.id,
       type: trainingGoals.type,
+      targetValue: trainingGoals.targetValue,
+      exerciseId: trainingGoals.exerciseId,
     })
     .from(trainingGoals)
     .where(
@@ -172,6 +177,10 @@ export async function updateTrainingGoal(
     await validateExercise(values.exerciseId, user.id);
   }
 
+  const definitionChanged =
+    Number(goal.targetValue) !== values.targetValue ||
+    (goal.exerciseId ?? null) !== (values.exerciseId ?? null);
+
   await db
     .update(trainingGoals)
     .set({
@@ -181,6 +190,9 @@ export async function updateTrainingGoal(
         goal.type === "exercise_strength"
           ? values.exerciseId!
           : null,
+      ...(definitionChanged
+        ? { completedAt: null }
+        : {}),
       updatedAt: new Date(),
     })
     .where(
@@ -189,6 +201,8 @@ export async function updateTrainingGoal(
         eq(trainingGoals.profileId, user.id),
       ),
     );
+
+  await syncTrainingGoalCompletion(user.id);
 
   revalidatePath("/goals");
 }
@@ -224,6 +238,44 @@ export async function archiveTrainingGoal(goalId: string) {
         eq(trainingGoals.profileId, user.id),
       ),
     );
+
+  revalidatePath("/goals");
+}
+
+export async function restoreTrainingGoal(goalId: string) {
+  const user = await requireUser();
+
+  const [goal] = await db
+    .select({ id: trainingGoals.id })
+    .from(trainingGoals)
+    .where(
+      and(
+        eq(trainingGoals.id, goalId),
+        eq(trainingGoals.profileId, user.id),
+        eq(trainingGoals.isActive, false),
+      ),
+    )
+    .limit(1);
+
+  if (!goal) {
+    throw new Error("Archived goal not found.");
+  }
+
+  await db
+    .update(trainingGoals)
+    .set({
+      isActive: true,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(trainingGoals.id, goalId),
+        eq(trainingGoals.profileId, user.id),
+        eq(trainingGoals.isActive, false),
+      ),
+    );
+
+  await syncTrainingGoalCompletion(user.id);
 
   revalidatePath("/goals");
 }

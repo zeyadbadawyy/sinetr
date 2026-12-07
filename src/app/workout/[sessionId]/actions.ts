@@ -48,10 +48,7 @@ export async function saveWorkoutSet(input: SaveSetInput) {
     .from(workoutExercises)
     .where(
       and(
-        eq(
-          workoutExercises.workoutId,
-          session[0].programWorkoutId,
-        ),
+        eq(workoutExercises.workoutId, session[0].programWorkoutId),
         eq(workoutExercises.exerciseId, input.exerciseId),
       ),
     )
@@ -94,39 +91,28 @@ export async function saveWorkoutSet(input: SaveSetInput) {
     throw new Error("Invalid reps.");
   }
 
-  const existing = await db
-    .select({
-      id: sets.id,
-    })
-    .from(sets)
-    .where(
-      and(
-        eq(sets.workoutSessionId, input.sessionId),
-        eq(sets.exerciseId, input.exerciseId),
-        eq(sets.setNumber, input.setNumber),
-      ),
-    )
-    .limit(1);
-
   const values = {
     weight: trimmedWeight || null,
     reps: input.reps,
     completed: true,
   };
 
-  if (existing[0]) {
-    await db
-      .update(sets)
-      .set(values)
-      .where(eq(sets.id, existing[0].id));
-  } else {
-    await db.insert(sets).values({
+  await db
+    .insert(sets)
+    .values({
       workoutSessionId: input.sessionId,
       exerciseId: input.exerciseId,
       setNumber: input.setNumber,
       ...values,
+    })
+    .onConflictDoUpdate({
+      target: [
+        sets.workoutSessionId,
+        sets.exerciseId,
+        sets.setNumber,
+      ],
+      set: values,
     });
-  }
 
   revalidatePath(`/workout/${input.sessionId}`);
 }

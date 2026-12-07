@@ -169,3 +169,40 @@ export async function getTrainingGoals(profileId: string) {
     };
   });
 }
+
+export async function syncTrainingGoalCompletion(profileId: string) {
+  const now = new Date();
+  const weekStart = getWeekStart(now);
+  const goals = await getTrainingGoals(profileId);
+
+  for (const goal of goals) {
+    if (!goal.isActive || !goal.isCompleted) {
+      continue;
+    }
+
+    if (goal.type === "exercise_strength") {
+      if (goal.completedAt) continue;
+    } else {
+      if (
+        goal.completedAt &&
+        goal.completedAt >= weekStart
+      ) {
+        continue;
+      }
+    }
+
+    await db
+      .update(trainingGoals)
+      .set({
+        completedAt: now,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(trainingGoals.id, goal.id),
+          eq(trainingGoals.profileId, profileId),
+          eq(trainingGoals.isActive, true),
+        ),
+      );
+  }
+}

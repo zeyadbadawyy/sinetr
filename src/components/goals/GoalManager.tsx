@@ -7,6 +7,7 @@ import { useState } from "react";
 import {
   archiveTrainingGoal,
   createTrainingGoal,
+  restoreTrainingGoal,
   updateTrainingGoal,
 } from "@/app/goals/actions";
 
@@ -87,6 +88,7 @@ export function GoalManager({ goals, exercises }: Props) {
   const [exerciseId, setExerciseId] = useState("");
   const [saving, setSaving] = useState(false);
   const [archivingId, setArchivingId] = useState<string | null>(null);
+  const [restoringId, setRestoringId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const activeGoals = goals.filter((goal) => goal.isActive);
@@ -186,6 +188,22 @@ export function GoalManager({ goals, exercises }: Props) {
     }
   }
 
+  async function restore(goal: Goal) {
+  try {
+    setRestoringId(goal.id);
+    await restoreTrainingGoal(goal.id);
+    router.refresh();
+  } catch (error) {
+    setError(
+      error instanceof Error
+        ? error.message
+        : "Could not restore this goal.",
+    );
+  } finally {
+    setRestoringId(null);
+  }
+}
+
   return (
     <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="space-y-8">
@@ -237,7 +255,7 @@ export function GoalManager({ goals, exercises }: Props) {
                 Goal history
               </h2>
               <p className="mt-1 text-sm text-muted">
-                Goals you've archived. Their records are preserved.
+                Goals you&apos;ve archived. Their records are preserved.
               </p>
             </div>
 
@@ -261,9 +279,20 @@ export function GoalManager({ goals, exercises }: Props) {
                     </p>
                   </div>
 
-                  <span className="shrink-0 rounded-full border border-border px-3 py-1 text-xs text-muted">
-                    Archived
-                  </span>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <span className="rounded-full border border-border px-3 py-1 text-xs text-muted">
+                      Archived
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => restore(goal)}
+                      disabled={restoringId === goal.id}
+                      className="text-sm font-semibold hover:underline disabled:opacity-50"
+                    >
+                      {restoringId === goal.id ? "Restoring..." : "Restore"}
+                    </button>
+                  </div>
                 </Card>
               ))}
             </div>

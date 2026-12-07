@@ -1,4 +1,5 @@
-import { and, count, desc, eq, isNotNull, sum } from "drizzle-orm";
+
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import {
