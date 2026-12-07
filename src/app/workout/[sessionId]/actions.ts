@@ -1,3 +1,4 @@
+
 "use server";
 
 import { and, eq } from "drizzle-orm";
@@ -10,22 +11,25 @@ import {
   workoutExercises,
   workoutSessions,
 } from "@/lib/db/schema";
+import {
+  saveWorkoutSetSchema,
+} from "@/lib/validation";
 
-type SaveSetInput = {
+export async function saveWorkoutSet(input: {
   sessionId: string;
   exerciseId: string;
   setNumber: number;
   weight: string;
   reps: number | null;
-};
-
-export async function saveWorkoutSet(input: SaveSetInput) {
+}) {
   const user = await requireUser();
+
+  const validated = saveWorkoutSetSchema.parse(input);
 
   const session = await db
     .select()
     .from(workoutSessions)
-    .where(eq(workoutSessions.id, input.sessionId))
+    .where(eq(workoutSessions.id, validated.sessionId))
     .limit(1);
 
   if (!session[0] || session[0].profileId !== user.id) {
@@ -49,7 +53,7 @@ export async function saveWorkoutSet(input: SaveSetInput) {
     .where(
       and(
         eq(workoutExercises.workoutId, session[0].programWorkoutId),
-        eq(workoutExercises.exerciseId, input.exerciseId),
+        eq(workoutExercises.exerciseId, validated.exerciseId),
       ),
     )
     .limit(1);
@@ -58,51 +62,22 @@ export async function saveWorkoutSet(input: SaveSetInput) {
     throw new Error("Exercise does not belong to this workout.");
   }
 
-  if (
-    !Number.isInteger(input.setNumber) ||
-    input.setNumber < 1 ||
-    input.setNumber > plannedExercise[0].targetSets
-  ) {
+  if (validated.setNumber > plannedExercise[0].targetSets) {
     throw new Error("Invalid set number.");
   }
 
-  const trimmedWeight = input.weight.trim();
-
-  if (trimmedWeight) {
-    if (!/^\d+(\.\d{1,2})?$/.test(trimmedWeight)) {
-      throw new Error("Weight must have at most 2 decimal places.");
-    }
-
-    const parsedWeight = Number(trimmedWeight);
-
-    if (
-      !Number.isFinite(parsedWeight) ||
-      parsedWeight < 0 ||
-      parsedWeight > 999999.99
-    ) {
-      throw new Error("Invalid weight.");
-    }
-  }
-
-  if (
-    input.reps !== null &&
-    (!Number.isInteger(input.reps) || input.reps < 0)
-  ) {
-    throw new Error("Invalid reps.");
-  }
-
   const values = {
-    weight: trimmedWeight || null,
-    reps: input.reps,
+    weight: validated.weight || null,
+    reps: validated.reps,
     completed: true,
   };
 
   await db
     .insert(sets)
     .values({
-      workoutSessionId: input.sessionId,
-      exerciseId: input.exerciseId,
-      setNumber: input.setNumber,
+      workoutSessionId: validated.sessionId,
+      exerciseId: validated.exerciseId,
+      setNumber: validated.setNumber,
       ...values,
     })
     .onConflictDoUpdate({
@@ -114,5 +89,5 @@ export async function saveWorkoutSet(input: SaveSetInput) {
       set: values,
     });
 
-  revalidatePath(`/workout/${input.sessionId}`);
+  revalidatePath(`/workout/${validated.sessionId}`);
 }
