@@ -11,82 +11,10 @@ import {
   trainingGoals,
 } from "@/lib/db/schema";
 import { syncTrainingGoalCompletion } from "@/lib/db/queries/training-goals";
-
-type GoalType =
-  | "weekly_workouts"
-  | "weekly_sets"
-  | "exercise_strength";
-
-type GoalValues = {
-  type: GoalType;
-  title: string;
-  targetValue: number;
-  exerciseId?: string | null;
-};
-
-function validateValues(values: GoalValues) {
-  const title = values.title.trim();
-
-  if (!title) {
-    throw new Error("Goal title is required.");
-  }
-
-  if (title.length > 100) {
-    throw new Error("Goal title cannot exceed 100 characters.");
-  }
-
-  if (
-    !Number.isFinite(values.targetValue) ||
-    values.targetValue <= 0
-  ) {
-    throw new Error("Enter a valid target.");
-  }
-
-  if (values.type === "weekly_workouts") {
-    if (
-      !Number.isInteger(values.targetValue) ||
-      values.targetValue > 14
-    ) {
-      throw new Error("Weekly workout targets must be between 1 and 14.");
-    }
-  }
-
-  if (values.type === "weekly_sets") {
-    if (
-      !Number.isInteger(values.targetValue) ||
-      values.targetValue > 500
-    ) {
-      throw new Error("Weekly set targets must be between 1 and 500.");
-    }
-  }
-
-  if (
-    values.type === "exercise_strength" &&
-    values.targetValue > 1000
-  ) {
-    throw new Error("Strength targets cannot exceed 1000 kg.");
-  }
-
-  if (
-    values.type !== "weekly_workouts" &&
-    values.type !== "weekly_sets" &&
-    values.type !== "exercise_strength"
-  ) {
-    throw new Error("Invalid goal type.");
-  }
-
-  if (
-    values.type === "exercise_strength" &&
-    !values.exerciseId
-  ) {
-    throw new Error("Select an exercise for this goal.");
-  }
-
-  return {
-    title,
-    targetValue: String(values.targetValue),
-  };
-}
+import {
+  createTrainingGoalSchema,
+  type CreateTrainingGoalInput,
+} from "@/lib/validation";
 
 async function validateExercise(
   exerciseId: string | null | undefined,
@@ -116,23 +44,25 @@ async function validateExercise(
   }
 }
 
-export async function createTrainingGoal(values: GoalValues) {
+export async function createTrainingGoal(
+  values: CreateTrainingGoalInput,
+) {
   const user = await requireUser();
 
-  const validated = validateValues(values);
+  const validated = createTrainingGoalSchema.parse(values);
 
-  if (values.type === "exercise_strength") {
-    await validateExercise(values.exerciseId, user.id);
+  if (validated.type === "exercise_strength") {
+    await validateExercise(validated.exerciseId, user.id);
   }
 
   await db.insert(trainingGoals).values({
     profileId: user.id,
-    type: values.type,
+    type: validated.type,
     title: validated.title,
-    targetValue: validated.targetValue,
+    targetValue: String(validated.targetValue),
     exerciseId:
-      values.type === "exercise_strength"
-        ? values.exerciseId!
+      validated.type === "exercise_strength"
+        ? validated.exerciseId!
         : null,
   });
 
@@ -143,7 +73,7 @@ export async function createTrainingGoal(values: GoalValues) {
 
 export async function updateTrainingGoal(
   goalId: string,
-  values: Omit<GoalValues, "type">,
+  values: Omit<CreateTrainingGoalInput, "type">,
 ) {
   const user = await requireUser();
 
@@ -168,27 +98,27 @@ export async function updateTrainingGoal(
     throw new Error("Goal not found.");
   }
 
-  const validated = validateValues({
+  const validated = createTrainingGoalSchema.parse({
     ...values,
     type: goal.type,
   });
 
-  if (goal.type === "exercise_strength") {
-    await validateExercise(values.exerciseId, user.id);
+  if (validated.type === "exercise_strength") {
+    await validateExercise(validated.exerciseId, user.id);
   }
 
   const definitionChanged =
-    Number(goal.targetValue) !== values.targetValue ||
-    (goal.exerciseId ?? null) !== (values.exerciseId ?? null);
+    Number(goal.targetValue) !== validated.targetValue ||
+    (goal.exerciseId ?? null) !== (validated.exerciseId ?? null);
 
   await db
     .update(trainingGoals)
     .set({
       title: validated.title,
-      targetValue: validated.targetValue,
+      targetValue: String(validated.targetValue),
       exerciseId:
-        goal.type === "exercise_strength"
-          ? values.exerciseId!
+        validated.type === "exercise_strength"
+          ? validated.exerciseId!
           : null,
       ...(definitionChanged
         ? { completedAt: null }
