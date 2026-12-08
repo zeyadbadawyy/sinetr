@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+
 import {
   moveWorkoutExercise,
   removeExerciseFromWorkout,
   updateWorkoutExercise,
 } from "@/app/programs/[id]/actions";
+import { ActionError } from "@/components/ui/ActionError";
 
 type Props = {
   programId: string;
@@ -33,29 +35,33 @@ export function WorkoutExerciseEditor({
   const [editing, setEditing] = useState(false);
   const [moving, setMoving] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const [sets, setSets] = useState(String(targetSets));
   const [minReps, setMinReps] = useState(
-    targetRepsMin ? String(targetRepsMin) : "",
+    targetRepsMin !== null ? String(targetRepsMin) : "",
   );
   const [maxReps, setMaxReps] = useState(
-    targetRepsMax ? String(targetRepsMax) : "",
+    targetRepsMax !== null ? String(targetRepsMax) : "",
   );
   const [rest, setRest] = useState(
-    restSeconds ? String(restSeconds) : "",
+    restSeconds !== null ? String(restSeconds) : "",
   );
 
   function cancel() {
     setSets(String(targetSets));
-    setMinReps(targetRepsMin ? String(targetRepsMin) : "");
-    setMaxReps(targetRepsMax ? String(targetRepsMax) : "");
-    setRest(restSeconds ? String(restSeconds) : "");
+    setMinReps(targetRepsMin !== null ? String(targetRepsMin) : "");
+    setMaxReps(targetRepsMax !== null ? String(targetRepsMax) : "");
+    setRest(restSeconds !== null ? String(restSeconds) : "");
+    setError(null);
     setEditing(false);
   }
 
   async function save() {
     try {
       setSaving(true);
+      setError(null);
 
       await updateWorkoutExercise(programId, id, {
         targetSets: Number(sets),
@@ -65,6 +71,12 @@ export function WorkoutExerciseEditor({
       });
 
       setEditing(false);
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Could not save this exercise. Please try again.",
+      );
     } finally {
       setSaving(false);
     }
@@ -73,11 +85,13 @@ export function WorkoutExerciseEditor({
   async function move(direction: "up" | "down") {
     try {
       setMoving(true);
-
-      await moveWorkoutExercise(
-        programId,
-        id,
-        direction,
+      setError(null);
+      await moveWorkoutExercise(programId, id, direction);
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Could not reorder this exercise. Please try again.",
       );
     } finally {
       setMoving(false);
@@ -89,68 +103,84 @@ export function WorkoutExerciseEditor({
       return;
     }
 
-    await removeExerciseFromWorkout(programId, id);
+    try {
+      setDeleting(true);
+      setError(null);
+      await removeExerciseFromWorkout(programId, id);
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Could not remove this exercise. Please try again.",
+      );
+    } finally {
+      setDeleting(false);
+    }
   }
 
   if (!editing) {
     return (
-      <div className="flex items-center justify-between gap-6 py-5">
-        <div className="flex min-w-0 items-center gap-4">
-          {/* Reorder controls */}
-          <div className="flex shrink-0 flex-col gap-1">
+      <div className="py-5">
+        <div className="flex items-center justify-between gap-6">
+          <div className="flex min-w-0 items-center gap-4">
+            <div className="flex shrink-0 flex-col gap-1">
+              <button
+                type="button"
+                onClick={() => move("up")}
+                disabled={moving || deleting || isFirst}
+                aria-label={`Move ${name} up`}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-base font-semibold text-foreground transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-25"
+              >
+                ↑
+              </button>
+
+              <button
+                type="button"
+                onClick={() => move("down")}
+                disabled={moving || deleting || isLast}
+                aria-label={`Move ${name} down`}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-base font-semibold text-foreground transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-25"
+              >
+                ↓
+              </button>
+            </div>
+
+            <div className="min-w-0">
+              <p className="font-medium">{name}</p>
+              <p className="mt-1 text-sm text-muted">
+                {targetSets} sets
+                {targetRepsMin !== null && targetRepsMax !== null
+                  ? ` · ${targetRepsMin}-${targetRepsMax} reps`
+                  : ""}
+                {restSeconds !== null ? ` · ${restSeconds}s rest` : ""}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-4">
             <button
               type="button"
-              onClick={() => move("up")}
-              disabled={moving || isFirst}
-              aria-label={`Move ${name} up`}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-base font-semibold text-foreground transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-25"
+              onClick={() => {
+                setError(null);
+                setEditing(true);
+              }}
+              className="text-sm font-semibold hover:underline"
             >
-              ↑
+              Edit
             </button>
 
             <button
               type="button"
-              onClick={() => move("down")}
-              disabled={moving || isLast}
-              aria-label={`Move ${name} down`}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-base font-semibold text-foreground transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-25"
+              onClick={remove}
+              disabled={deleting || moving}
+              className="text-sm text-danger hover:underline disabled:opacity-50"
             >
-              ↓
+              {deleting ? "Removing..." : "Remove"}
             </button>
           </div>
-
-          <div className="min-w-0">
-            <p className="font-medium">{name}</p>
-
-            <p className="mt-1 text-sm text-muted">
-              {targetSets} sets
-              {targetRepsMin && targetRepsMax
-                ? ` · ${targetRepsMin}-${targetRepsMax} reps`
-                : ""}
-              {restSeconds
-                ? ` · ${restSeconds}s rest`
-                : ""}
-            </p>
-          </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-4">
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="text-sm font-semibold hover:underline"
-          >
-            Edit
-          </button>
-
-          <button
-            type="button"
-            onClick={remove}
-            className="text-sm text-danger hover:underline"
-          >
-            Remove
-          </button>
-        </div>
+        <ActionError message={error} />
       </div>
     );
   }
@@ -158,10 +188,7 @@ export function WorkoutExerciseEditor({
   return (
     <div className="py-5">
       <p className="font-medium">{name}</p>
-
-      <p className="mt-1 text-xs text-muted">
-        Configure this movement.
-      </p>
+      <p className="mt-1 text-xs text-muted">Configure this movement.</p>
 
       <div className="mt-5 grid gap-4 sm:grid-cols-4">
         <label className="text-sm font-medium">
@@ -208,6 +235,8 @@ export function WorkoutExerciseEditor({
           />
         </label>
       </div>
+
+      <ActionError message={error} />
 
       <div className="mt-4 flex gap-3">
         <button

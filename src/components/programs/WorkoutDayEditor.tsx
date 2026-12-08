@@ -8,8 +8,8 @@ import {
   removeWorkoutDay,
   updateWorkoutDay,
 } from "@/app/programs/[id]/actions";
-
 import { startWorkout } from "@/app/programs/[id]/start-workout";
+import { ActionError } from "@/components/ui/ActionError";
 
 type Props = {
   programId: string;
@@ -40,9 +40,12 @@ export function WorkoutDayEditor({
   const [nameValue, setNameValue] = useState(name);
   const [saving, setSaving] = useState(false);
   const [moving, setMoving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   function cancel() {
     setNameValue(name);
+    setError(null);
     setEditing(false);
   }
 
@@ -53,14 +56,16 @@ export function WorkoutDayEditor({
 
     try {
       setSaving(true);
+      setError(null);
 
-      await updateWorkoutDay(
-        programId,
-        workoutId,
-        nameValue,
-      );
-
+      await updateWorkoutDay(programId, workoutId, nameValue);
       setEditing(false);
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Could not update this workout day. Please try again.",
+      );
     } finally {
       setSaving(false);
     }
@@ -69,11 +74,13 @@ export function WorkoutDayEditor({
   async function move(direction: "up" | "down") {
     try {
       setMoving(true);
-
-      await moveWorkoutDay(
-        programId,
-        workoutId,
-        direction,
+      setError(null);
+      await moveWorkoutDay(programId, workoutId, direction);
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Could not reorder this workout day. Please try again.",
       );
     } finally {
       setMoving(false);
@@ -89,19 +96,30 @@ export function WorkoutDayEditor({
       return;
     }
 
-    await removeWorkoutDay(programId, workoutId);
+    try {
+      setDeleting(true);
+      setError(null);
+      await removeWorkoutDay(programId, workoutId);
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Could not delete this workout day. Please try again.",
+      );
+    } finally {
+      setDeleting(false);
+    }
   }
 
   return (
     <div>
       <div className="flex items-start justify-between gap-6">
         <div className="flex min-w-0 items-start gap-4">
-          {/* Workout day controls */}
           <div className="flex shrink-0 items-center gap-1 rounded-xl border border-border bg-surface-muted p-1">
             <button
               type="button"
               onClick={() => move("up")}
-              disabled={moving || isFirst}
+              disabled={moving || deleting || isFirst}
               aria-label={`Move ${name} up`}
               className="flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-25"
             >
@@ -111,7 +129,7 @@ export function WorkoutDayEditor({
             <button
               type="button"
               onClick={() => move("down")}
-              disabled={moving || isLast}
+              disabled={moving || deleting || isLast}
               aria-label={`Move ${name} down`}
               className="flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-25"
             >
@@ -126,24 +144,16 @@ export function WorkoutDayEditor({
 
             {!editing ? (
               <>
-                <h2 className="mt-1 text-xl font-semibold">
-                  {name}
-                </h2>
-
+                <h2 className="mt-1 text-xl font-semibold">{name}</h2>
                 <p className="mt-1 text-sm text-muted">
-                  {exerciseCount}{" "}
-                  {exerciseCount === 1
-                    ? "exercise"
-                    : "exercises"}
+                  {exerciseCount} {exerciseCount === 1 ? "exercise" : "exercises"}
                 </p>
               </>
             ) : (
               <div className="mt-2">
                 <input
                   value={nameValue}
-                  onChange={(event) =>
-                    setNameValue(event.target.value)
-                  }
+                  onChange={(event) => setNameValue(event.target.value)}
                   maxLength={100}
                   autoFocus
                   className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-semibold outline-none focus:border-foreground"
@@ -153,9 +163,7 @@ export function WorkoutDayEditor({
                   <button
                     type="button"
                     onClick={save}
-                    disabled={
-                      saving || !nameValue.trim()
-                    }
+                    disabled={saving || !nameValue.trim()}
                     className="rounded-xl bg-foreground px-3 py-2 text-xs font-semibold text-background disabled:opacity-50"
                   >
                     {saving ? "Saving..." : "Save"}
@@ -180,22 +188,13 @@ export function WorkoutDayEditor({
             {activeSessionId ? (
               <button
                 type="button"
-                onClick={() =>
-                  router.push(
-                    `/workout/${activeSessionId}`,
-                  )
-                }
+                onClick={() => router.push(`/workout/${activeSessionId}`)}
                 className="rounded-xl bg-foreground px-4 py-2.5 text-sm font-semibold text-background transition-all hover:scale-[1.02] active:scale-[0.98]"
               >
                 Resume Workout
               </button>
             ) : (
-              <form
-                action={startWorkout.bind(
-                  null,
-                  workoutId,
-                )}
-              >
+              <form action={startWorkout.bind(null, workoutId)}>
                 <button
                   type="submit"
                   className="rounded-xl bg-foreground px-4 py-2.5 text-sm font-semibold text-background transition-all hover:scale-[1.02] active:scale-[0.98]"
@@ -207,7 +206,10 @@ export function WorkoutDayEditor({
 
             <button
               type="button"
-              onClick={() => setEditing(true)}
+              onClick={() => {
+                setError(null);
+                setEditing(true);
+              }}
               className="text-sm font-semibold hover:underline"
             >
               Edit
@@ -216,14 +218,16 @@ export function WorkoutDayEditor({
             <button
               type="button"
               onClick={remove}
-              className="text-sm text-danger hover:underline"
+              disabled={deleting || moving}
+              className="text-sm text-danger hover:underline disabled:opacity-50"
             >
-              Delete
+              {deleting ? "Deleting..." : "Delete"}
             </button>
           </div>
         )}
       </div>
 
+      <ActionError message={error} />
       {children}
     </div>
   );
