@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { Card } from "@/components/ui/Card";
 import { EditProgramForm } from "@/components/programs/EditProgramForm";
+import { DeleteProgramButton } from "@/components/programs/DeleteProgramButton";
 import { WorkoutDayEditor } from "@/components/programs/WorkoutDayEditor";
 import { AddWorkoutDayForm } from "@/components/programs/AddWorkoutDayForm";
 import { AddExerciseForm } from "@/components/programs/AddExerciseForm";
@@ -61,6 +62,8 @@ export default async function ProgramPage({
             <span className="rounded-lg bg-surface-muted px-3 py-1.5 text-xs font-semibold">
               {program.isPublic ? "Public" : "Private"}
             </span>
+            
+            <DeleteProgramButton programId={program.id}  programName={program.name} />
           </div>
         </div>
 

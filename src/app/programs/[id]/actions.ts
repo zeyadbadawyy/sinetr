@@ -1,7 +1,7 @@
 
 "use server";
 
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { db } from "@/lib/db";
@@ -9,6 +9,7 @@ import {
   programWorkouts,
   programs,
   workoutExercises,
+  workoutSessions,
 } from "@/lib/db/schema";
 import { getProgramById } from "@/lib/db/queries/programs";
 import { requireUser } from "@/lib/auth/require-user";
@@ -397,4 +398,36 @@ export async function removeWorkoutDay(
     );
 
   revalidatePath(`/programs/${programId}`);
+}
+
+
+export async function deleteProgram(programId: string) {
+  const user = await requireUser();
+  const program = await getProgramById(programId);
+
+  if (!program || program.creatorId !== user.id) {
+    throw new Error("Program not found.");
+  }
+
+  const workoutIds = program.workouts.map((workout) => workout.id);
+
+  if (workoutIds.length > 0) {
+    const existingSessions = await db
+      .select({ id: workoutSessions.id })
+      .from(workoutSessions)
+      .where(inArray(workoutSessions.programWorkoutId, workoutIds))
+      .limit(1);
+
+    if (existingSessions.length > 0) {
+      throw new Error(
+        "This program has workout history and cannot be deleted. Your training history is being preserved.",
+      );
+    }
+  }
+
+  await db
+    .delete(programs)
+    .where(eq(programs.id, programId));
+
+  revalidatePath("/programs");
 }
