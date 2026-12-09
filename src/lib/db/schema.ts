@@ -218,6 +218,7 @@ export const sets = pgTable(
     setNumber: integer("set_number").notNull(),
     weight: numeric("weight", { precision: 8, scale: 2 }),
     reps: integer("reps"),
+    rir: integer("rir"),
     durationSeconds: integer("duration_seconds"),
     distance: integer("distance"),
     completed: boolean("completed").default(true).notNull(),

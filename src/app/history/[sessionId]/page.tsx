@@ -228,6 +228,9 @@ export default async function WorkoutHistoryDetailPage({
                             <th className="pb-3 pr-4 font-medium">
                               Reps
                             </th>
+                            <th className="pb-3 pr-4 font-medium">
+                              RIR / RPE
+                            </th>
                             <th className="pb-3 font-medium">
                               Status
                             </th>
@@ -252,6 +255,12 @@ export default async function WorkoutHistoryDetailPage({
 
                               <td className="py-3 pr-4">
                                 {set.reps ?? "—"}
+                              </td>
+
+                              <td className="py-3 pr-4">
+                                {set.rir === null
+                                  ? "—"
+                                  : `${set.rir} / ${10 - set.rir}`}
                               </td>
 
                               <td className="py-3">

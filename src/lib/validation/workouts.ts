@@ -1,4 +1,3 @@
-
 import { z } from "zod";
 
 import { positiveInteger } from "./common";
@@ -22,12 +21,9 @@ export const saveWorkoutSetSchema = z.object({
           Number(value) <= 999999.99),
       "Invalid weight.",
     ),
-  reps: z
-    .number()
-    .finite()
-    .int()
-    .min(0, "Invalid reps.")
-    .nullable(),
+  reps: z.number().finite().int().min(0, "Invalid reps.").nullable(),
+  // Reps in reserve: 0 means no additional reps were possible.
+  rir: z.number().finite().int().min(0).max(5).nullable(),
 });
 
 export type SaveWorkoutSetInput = z.infer<

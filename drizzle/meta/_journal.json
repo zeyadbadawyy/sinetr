@@ -43,6 +43,13 @@
       "when": 1796636735292,
       "tag": "0005_strange_nightshade",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796843484024,
+      "tag": "0006_add_set_rir",
+      "breakpoints": true
     }
   ]
 }

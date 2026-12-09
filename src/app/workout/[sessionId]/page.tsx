@@ -97,6 +97,8 @@ export default async function WorkoutPage({
       setNumber: sets.setNumber,
       weight: sets.weight,
       reps: sets.reps,
+      rir: sets.rir,
+      completed: sets.completed,
     })
     .from(sets)
     .where(eq(sets.workoutSessionId, session.id))
@@ -136,6 +138,7 @@ export default async function WorkoutPage({
               setNumber: sets.setNumber,
               weight: sets.weight,
               reps: sets.reps,
+              rir: sets.rir,
             })
             .from(sets)
             .where(
@@ -165,6 +168,8 @@ export default async function WorkoutPage({
             setNumber: set.setNumber,
             weight: set.weight,
             reps: set.reps,
+            rir: set.rir,
+            completed: set.completed,
           })),
         lastSets,
       };

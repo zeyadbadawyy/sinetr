@@ -99,6 +99,7 @@ export async function getWorkoutHistoryDetail(
       setNumber: sets.setNumber,
       weight: sets.weight,
       reps: sets.reps,
+      rir: sets.rir,
       completed: sets.completed,
       durationSeconds: sets.durationSeconds,
       distance: sets.distance,
@@ -117,6 +118,7 @@ export async function getWorkoutHistoryDetail(
         setNumber: number;
         weight: string | null;
         reps: number | null;
+        rir: number | null;
         completed: boolean;
         durationSeconds: number | null;
         distance: number | null;
@@ -137,6 +139,7 @@ export async function getWorkoutHistoryDetail(
       setNumber: row.setNumber,
       weight: row.weight,
       reps: row.reps,
+      rir: row.rir,
       completed: row.completed,
       durationSeconds: row.durationSeconds,
       distance: row.distance,

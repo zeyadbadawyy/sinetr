@@ -1,4 +1,3 @@
-
 "use server";
 
 import { and, eq } from "drizzle-orm";
@@ -11,40 +10,31 @@ import {
   workoutExercises,
   workoutSessions,
 } from "@/lib/db/schema";
-import {
-  saveWorkoutSetSchema,
-} from "@/lib/validation";
+import { saveWorkoutSetSchema } from "@/lib/validation";
 
-export async function saveWorkoutSet(input: {
-  sessionId: string;
-  exerciseId: string;
-  setNumber: number;
-  weight: string;
-  reps: number | null;
-}) {
+export async function saveWorkoutSet(input: unknown) {
   const user = await requireUser();
+  const values = saveWorkoutSetSchema.parse(input);
 
-  const validated = saveWorkoutSetSchema.parse(input);
-
-  const session = await db
+  const [session] = await db
     .select()
     .from(workoutSessions)
-    .where(eq(workoutSessions.id, validated.sessionId))
+    .where(eq(workoutSessions.id, values.sessionId))
     .limit(1);
 
-  if (!session[0] || session[0].profileId !== user.id) {
+  if (!session || session.profileId !== user.id) {
     throw new Error("Workout session not found.");
   }
 
-  if (session[0].completedAt) {
+  if (session.completedAt) {
     throw new Error("This workout has already been completed.");
   }
 
-  if (!session[0].programWorkoutId) {
+  if (!session.programWorkoutId) {
     throw new Error("This workout is not connected to a program day.");
   }
 
-  const plannedExercise = await db
+  const [plannedExercise] = await db
     .select({
       exerciseId: workoutExercises.exerciseId,
       targetSets: workoutExercises.targetSets,
@@ -52,33 +42,34 @@ export async function saveWorkoutSet(input: {
     .from(workoutExercises)
     .where(
       and(
-        eq(workoutExercises.workoutId, session[0].programWorkoutId),
-        eq(workoutExercises.exerciseId, validated.exerciseId),
+        eq(workoutExercises.workoutId, session.programWorkoutId),
+        eq(workoutExercises.exerciseId, values.exerciseId),
       ),
     )
     .limit(1);
 
-  if (!plannedExercise[0]) {
+  if (!plannedExercise) {
     throw new Error("Exercise does not belong to this workout.");
   }
 
-  if (validated.setNumber > plannedExercise[0].targetSets) {
+  if (values.setNumber > plannedExercise.targetSets) {
     throw new Error("Invalid set number.");
   }
 
-  const values = {
-    weight: validated.weight || null,
-    reps: validated.reps,
+  const setValues = {
+    weight: values.weight || null,
+    reps: values.reps,
+    rir: values.rir,
     completed: true,
   };
 
   await db
     .insert(sets)
     .values({
-      workoutSessionId: validated.sessionId,
-      exerciseId: validated.exerciseId,
-      setNumber: validated.setNumber,
-      ...values,
+      workoutSessionId: values.sessionId,
+      exerciseId: values.exerciseId,
+      setNumber: values.setNumber,
+      ...setValues,
     })
     .onConflictDoUpdate({
       target: [
@@ -86,8 +77,8 @@ export async function saveWorkoutSet(input: {
         sets.exerciseId,
         sets.setNumber,
       ],
-      set: values,
+      set: setValues,
     });
 
-  revalidatePath(`/workout/${validated.sessionId}`);
+  revalidatePath(`/workout/${values.sessionId}`);
 }
