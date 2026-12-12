@@ -1,5 +1,4 @@
-
-import { and, desc, eq, isNotNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import {
@@ -10,55 +9,48 @@ import {
 } from "@/lib/db/schema";
 
 export async function getWorkoutHistory(profileId: string) {
-  const sessions = await db
+  return db
     .select({
       id: workoutSessions.id,
       startedAt: workoutSessions.startedAt,
       completedAt: workoutSessions.completedAt,
       workoutName: programWorkouts.name,
+      exerciseCount: sql<number>`count(distinct ${sets.exerciseId})::int`,
+      totalSets: sql<number>`count(${sets.id}) filter (where ${sets.completed})::int`,
+      totalVolume: sql<number>`
+        coalesce(
+          sum(
+            case
+              when ${sets.completed}
+                and ${sets.weight} is not null
+                and ${sets.reps} is not null
+              then ${sets.weight} * ${sets.reps}
+              else 0
+            end
+          ),
+          0
+        )::float8
+      `,
     })
     .from(workoutSessions)
     .leftJoin(
       programWorkouts,
       eq(workoutSessions.programWorkoutId, programWorkouts.id),
     )
+    .leftJoin(sets, eq(sets.workoutSessionId, workoutSessions.id))
     .where(
       and(
         eq(workoutSessions.profileId, profileId),
         isNotNull(workoutSessions.completedAt),
       ),
     )
+    .groupBy(
+      workoutSessions.id,
+      workoutSessions.startedAt,
+      workoutSessions.completedAt,
+      programWorkouts.name,
+    )
     .orderBy(desc(workoutSessions.completedAt));
-
-  return Promise.all(
-    sessions.map(async (session) => {
-      const rows = await db
-        .select({
-          exerciseId: sets.exerciseId,
-          weight: sets.weight,
-          reps: sets.reps,
-          completed: sets.completed,
-        })
-        .from(sets)
-        .where(eq(sets.workoutSessionId, session.id));
-
-      const completedSets = rows.filter((set) => set.completed);
-
-      return {
-        ...session,
-        exerciseCount: new Set(rows.map((set) => set.exerciseId)).size,
-        totalSets: completedSets.length,
-        totalVolume: completedSets.reduce(
-          (total, set) =>
-            total +
-            (set.weight !== null && set.reps !== null
-              ? Number(set.weight) * set.reps
-              : 0),
-          0,
-        ),
-      };
-    }),
-  );
 }
 
 export async function getWorkoutHistoryDetail(
