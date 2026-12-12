@@ -381,6 +381,18 @@ export async function removeWorkoutDay(
     throw new Error("Workout day not found.");
   }
 
+  const existingSessions = await db
+    .select({ id: workoutSessions.id })
+    .from(workoutSessions)
+    .where(eq(workoutSessions.programWorkoutId, workoutId))
+    .limit(1);
+
+  if (existingSessions.length > 0) {
+    throw new Error(
+      "This workout day has workout history and cannot be deleted. Your training history is being preserved.",
+    );
+  }
+
   await db
     .delete(programWorkouts)
     .where(eq(programWorkouts.id, workoutId));
