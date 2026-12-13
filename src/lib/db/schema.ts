@@ -1,5 +1,6 @@
 import {
   boolean,
+  date,
   integer,
   numeric,
   pgEnum,
@@ -281,3 +282,40 @@ export const trainingGoals = pgTable("training_goals", {
     .defaultNow()
     .notNull(),
 });
+
+
+/* ----------------------------- */
+/* Bodyweight Entries            */
+/* ----------------------------- */
+
+export const bodyweightEntries = pgTable(
+  "bodyweight_entries",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+
+    weight: numeric("weight", {
+      precision: 6,
+      scale: 2,
+    }).notNull(),
+
+    recordedOn: date("recorded_on", { mode: "string" }).notNull(),
+
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("bodyweight_profile_date_unique").on(
+      table.profileId,
+      table.recordedOn,
+    ),
+  ],
+);
