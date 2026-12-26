@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { AppShell } from "@/components/layout/AppShell";
 import { BodyweightTracker } from "@/components/progress/BodyweightTracker";
 import { Container } from "@/components/ui/Container";
@@ -21,6 +23,15 @@ export default async function ProgressPage() {
             Your entries are private to your account.
           </p>
         </header>
+
+        <div className="mt-6">
+          <Link
+            href="/progress/measurements"
+            className="inline-flex items-center rounded-xl border border-border bg-surface px-4 py-3 text-sm font-semibold transition-colors hover:bg-surface-muted"
+          >
+            Track body measurements <span className="ml-2" aria-hidden="true">→</span>
+          </Link>
+        </div>
 
         <BodyweightTracker
           entries={entries.map((entry) => ({

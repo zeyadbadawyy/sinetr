@@ -319,3 +319,46 @@ export const bodyweightEntries = pgTable(
     ),
   ],
 );
+
+/* ----------------------------- */
+/* Body Measurement Entries      */
+/* ----------------------------- */
+
+export const bodyMeasurementEntries = pgTable(
+  "body_measurement_entries",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+
+    recordedOn: date("recorded_on", { mode: "string" }).notNull(),
+
+    neck: numeric("neck", { precision: 6, scale: 2 }),
+    shoulders: numeric("shoulders", { precision: 6, scale: 2 }),
+    chest: numeric("chest", { precision: 6, scale: 2 }),
+    leftArm: numeric("left_arm", { precision: 6, scale: 2 }),
+    rightArm: numeric("right_arm", { precision: 6, scale: 2 }),
+    waist: numeric("waist", { precision: 6, scale: 2 }),
+    hips: numeric("hips", { precision: 6, scale: 2 }),
+    leftThigh: numeric("left_thigh", { precision: 6, scale: 2 }),
+    rightThigh: numeric("right_thigh", { precision: 6, scale: 2 }),
+    leftCalf: numeric("left_calf", { precision: 6, scale: 2 }),
+    rightCalf: numeric("right_calf", { precision: 6, scale: 2 }),
+
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("body_measurement_profile_date_unique").on(
+      table.profileId,
+      table.recordedOn,
+    ),
+  ],
+);
